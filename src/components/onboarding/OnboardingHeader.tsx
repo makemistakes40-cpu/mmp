@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 
 interface OnboardingHeaderProps {
   currentStep: number;
@@ -50,10 +50,14 @@ export default function OnboardingHeader({
           </span>
         </div>
 
-        {/* Right: Exit / Workspace Link */}
+        {/* Right: Go to Dashboard Ghost Button */}
         <div>
-          <Link href="/workspace" className="text-xs font-mono text-zinc-500 hover:text-zinc-300 no-underline">
-            Skip to Workspace
+          <Link
+            href="/dashboard"
+            className="group border border-zinc-800 hover:border-zinc-700 bg-zinc-900/60 hover:bg-zinc-800 text-zinc-300 hover:text-zinc-100 font-mono text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all no-underline shrink-0"
+          >
+            <span>Go to Dashboard</span>
+            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 text-zinc-400 group-hover:text-zinc-100" />
           </Link>
         </div>
 

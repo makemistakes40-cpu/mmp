@@ -20,18 +20,74 @@ import {
   ArrowRight,
 } from "lucide-react";
 
+import VerificationModal from "@/components/verification/VerificationModal";
+
+import { saveActiveSession, getActiveSession } from "@/lib/session";
+
 export default function WorkspacePage() {
   const [workspaceStep, setWorkspaceStep] = useState(1);
   const [activeFile, setActiveFile] = useState("redis.ts");
   const [testStatus, setTestStatus] = useState<"idle" | "running" | "passed">("idle");
   const [testLogs, setTestLogs] = useState<string[]>([]);
   const [coachInput, setCoachInput] = useState("");
+  const [missionTitle, setMissionTitle] = useState("API Rate Limiter");
+  const [isVerificationOpen, setIsVerificationOpen] = useState(false);
+
+  const [editorCode, setEditorCode] = useState<Record<string, string>>({
+    "redis.ts": `import Redis from "ioredis";\n\nexport const redis = new Redis({\n  host: process.env.REDIS_HOST || "localhost",\n  port: 6379,\n  maxRetriesPerRequest: 3,\n});`,
+    "limiter.ts": `import { redis } from "./redis";\n\nexport async function evaluateRateLimit(ip: string, limit = 10): Promise<boolean> {\n  const key = \`rate_limit:\${ip}\`;\n  const current = await redis.get(key);\n  if (current && parseInt(current) >= limit) {\n    return false;\n  }\n  await redis.incr(key);\n  return true;\n}`,
+    "middleware.ts": `import { evaluateRateLimit } from "./limiter";\n\nexport async function rateLimitMiddleware(req: Request) {\n  const ip = req.headers.get("x-forwarded-for") || "127.0.0.1";\n  const allowed = await evaluateRateLimit(ip);\n  if (!allowed) {\n    return new Response("Too Many Requests", { status: 429 });\n  }\n  return null;\n}`,
+    "docker-compose.yml": `version: '3.8'\nservices:\n  redis:\n    image: redis:7-alpine\n    ports:\n      - "6379:6379"`,
+  });
+
   const [messages, setMessages] = useState<Array<{ sender: "user" | "coach"; text: string }>>([
     {
       sender: "coach",
-      text: "Hi Sai 👋 Welcome to your first engineering mission: API Rate Limiter! Today we'll build a system that protects APIs from crashing. Don't worry if you've never built one before—I'll guide every decision. Let's begin with Step 1: initializing your Redis client connection in redis.ts!",
+      text: "Welcome to your first engineering mission! Today you're building a production system used by top startups. Don't worry if you've never built one before—I'll guide every decision step-by-step. Let's begin with Step 1: initializing your core module!",
     },
   ]);
+
+  // Load existing session if resuming or load from onboarding profile
+  React.useEffect(() => {
+    try {
+      const activeSession = getActiveSession();
+      if (activeSession && activeSession.missionTitle) {
+        setMissionTitle(activeSession.missionTitle);
+        setWorkspaceStep(activeSession.currentStep);
+        setActiveFile(activeSession.activeFile);
+        if (activeSession.codeWritten && Object.keys(activeSession.codeWritten).length > 0) {
+          setEditorCode((prev) => ({ ...prev, ...activeSession.codeWritten }));
+        }
+        if (activeSession.aiMessages && activeSession.aiMessages.length > 0) {
+          setMessages(activeSession.aiMessages);
+        }
+      } else {
+        const saved = localStorage.getItem("makemistakes_learning_profile") || localStorage.getItem("makemistakes_builder_profile");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.selectedMission?.humanTitle || parsed.selectedMission?.title) {
+            const title = parsed.selectedMission.humanTitle || parsed.selectedMission.title;
+            setMissionTitle(title);
+          }
+        }
+      }
+    } catch (e) {
+      console.warn("Could not load mission session in workspace", e);
+    }
+  }, []);
+
+  // Auto-save session state whenever workspace state changes
+  React.useEffect(() => {
+    saveActiveSession({
+      missionTitle,
+      currentStep: workspaceStep,
+      totalSteps: 8,
+      activeFile,
+      codeWritten: editorCode,
+      aiMessages: messages,
+      verificationStatus: testStatus,
+    });
+  }, [missionTitle, workspaceStep, activeFile, editorCode, messages, testStatus]);
 
   const stepDetails: Record<number, { title: string; why: string; unlockedFile: string }> = {
     1: {
@@ -65,88 +121,58 @@ export default function WorkspacePage() {
 
   const currentStepInfo = stepDetails[workspaceStep] || stepDetails[4];
 
+  // Triggers the Senior PR Code Review Verification Modal
   const handleExecuteStep = () => {
-    setTestStatus("running");
-    setTestLogs([
-      `$ npx jest --step=${workspaceStep}`,
-      `Executing ${currentStepInfo.title}...`,
-    ]);
+    setIsVerificationOpen(true);
+  };
 
-    setTimeout(() => {
-      if (workspaceStep === 1) {
-        setTestLogs((prev) => [
-          ...prev,
-          "✓ Redis Client Initialized (PASS)",
-          "✓ Connected to Redis Sandbox localhost:6379 (PASS)",
-          "==================================================",
-          "SUCCESS: Step 1 Complete! redis.ts verified. Step 2 & limiter.ts UNLOCKED!",
-        ]);
-        setTestStatus("passed");
-        setTimeout(() => {
-          setWorkspaceStep(2);
-          setActiveFile("limiter.ts");
-          setTestStatus("idle");
-          setMessages((prev) => [
-            ...prev,
-            {
-              sender: "coach",
-              text: "Awesome work setting up redis.ts! Step 2 is now unlocked. Now open limiter.ts to implement your token bucket evaluation logic.",
-            },
-          ]);
-        }, 1200);
-      } else if (workspaceStep === 2) {
-        setTestLogs((prev) => [
-          ...prev,
-          "✓ Token Bucket Evaluation Script (PASS)",
-          "✓ Token Replenishment Rate (PASS)",
-          "==================================================",
-          "SUCCESS: Step 2 Complete! Step 3 & middleware.ts UNLOCKED!",
-        ]);
-        setTestStatus("passed");
-        setTimeout(() => {
-          setWorkspaceStep(3);
-          setActiveFile("middleware.ts");
-          setTestStatus("idle");
-          setMessages((prev) => [
-            ...prev,
-            {
-              sender: "coach",
-              text: "Great job on limiter.ts! Step 3 is unlocked. Let me know when you've connected middleware.ts to return HTTP 429 headers.",
-            },
-          ]);
-        }, 1200);
-      } else if (workspaceStep === 3) {
-        setTestLogs((prev) => [
-          ...prev,
-          "✓ HTTP 429 Throttle Headers (PASS)",
-          "✓ X-RateLimit-Remaining Calculation (PASS)",
-          "==================================================",
-          "SUCCESS: Step 3 Complete! Step 4 & docker-compose.yml UNLOCKED!",
-        ]);
-        setTestStatus("passed");
-        setTimeout(() => {
-          setWorkspaceStep(4);
-          setActiveFile("docker-compose.yml");
-          setTestStatus("idle");
-          setMessages((prev) => [
-            ...prev,
-            {
-              sender: "coach",
-              text: "Step 4 unlocked! You're ready to run 10,000 req/s stress tests in docker-compose.yml.",
-            },
-          ]);
-        }, 1200);
-      } else {
-        setTestLogs((prev) => [
-          ...prev,
-          "✓ 10,000 req/s Burst Load Test (PASS)",
-          "✓ Sub-5ms P99 SLA Verification (PASS)",
-          "==================================================",
-          "SUCCESS: Mission Accomplished! Ready to publish recruiter-verified Proof of Work.",
-        ]);
-        setTestStatus("passed");
-      }
-    }, 1000);
+  const handleVerificationSuccess = () => {
+    setIsVerificationOpen(false);
+    setTestStatus("passed");
+
+    if (workspaceStep === 1) {
+      setTestLogs([
+        "✓ AI PR Code Review Defended (PASS)",
+        "✓ Assessment Mode Reasoning Verified (PASS)",
+        "✓ Redis Client Initialized (PASS)",
+        "==================================================",
+        "SUCCESS: Step 1 Verified! redis.ts saved. Step 2 & limiter.ts UNLOCKED!",
+      ]);
+      setWorkspaceStep(2);
+      setActiveFile("limiter.ts");
+      setMessages((prev) => [
+        ...prev,
+        {
+          sender: "coach",
+          text: "Outstanding engineering defense! Step 2 is now unlocked. Now open limiter.ts to implement your token bucket evaluation logic.",
+        },
+      ]);
+    } else if (workspaceStep === 3) {
+      setTestLogs([
+        "✓ AI PR Code Review Defended (PASS)",
+        "✓ Assessment Mode Reasoning Verified (PASS)",
+        "✓ HTTP 429 Throttle Headers (PASS)",
+        "==================================================",
+        "SUCCESS: Step 3 Verified! Step 4 & docker-compose.yml UNLOCKED!",
+      ]);
+      setWorkspaceStep(4);
+      setActiveFile("docker-compose.yml");
+      setMessages((prev) => [
+        ...prev,
+        {
+          sender: "coach",
+          text: "Step 4 unlocked! You're ready to run 10,000 req/s stress tests in docker-compose.yml.",
+        },
+      ]);
+    } else {
+      setTestLogs([
+        "✓ AI PR Code Review Defended (PASS)",
+        "✓ 10,000 req/s Burst Load Test (PASS)",
+        "✓ Sub-5ms P99 SLA Verification (PASS)",
+        "==================================================",
+        "CONGRATULATIONS: Engineering Mission Complete! Proof of Work Portfolio Entry Generated.",
+      ]);
+    }
   };
 
   const handleSendMessage = (e: React.FormEvent) => {
@@ -201,6 +227,14 @@ export default function WorkspacePage() {
 
         {/* Right Actions */}
         <div className="flex items-center gap-3">
+          <Link
+            href="/dashboard"
+            className="group border border-zinc-800 hover:border-zinc-700 bg-zinc-900/60 hover:bg-zinc-800 text-zinc-300 hover:text-zinc-100 font-mono text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all no-underline shrink-0"
+          >
+            <span>Go to Dashboard</span>
+            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 text-zinc-400 group-hover:text-zinc-100" />
+          </Link>
+
           <button
             onClick={handleExecuteStep}
             disabled={testStatus === "running"}
@@ -448,6 +482,17 @@ export default function WorkspacePage() {
         </div>
 
       </div>
+
+      {/* Senior PR Code Review & Verification Modal */}
+      <VerificationModal
+        isOpen={isVerificationOpen}
+        code={editorCode[activeFile] || ""}
+        activeFile={activeFile}
+        stepTitle={currentStepInfo.title}
+        onClose={() => setIsVerificationOpen(false)}
+        onSuccessComplete={handleVerificationSuccess}
+      />
     </div>
   );
 }
+

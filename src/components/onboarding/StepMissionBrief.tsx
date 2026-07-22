@@ -2,10 +2,10 @@
 
 import React, { useState } from "react";
 import { ArrowRight, ShieldCheck, CheckCircle2, Cpu, Terminal, Clock, Sparkles } from "lucide-react";
-import { ProductionMissionItem } from "./StepMissionsZero";
+import { RealStartupMission } from "./StepMissionsZero";
 
 interface StepMissionBriefProps {
-  mission: ProductionMissionItem;
+  mission: RealStartupMission;
   onBeginBuilding: () => void;
 }
 
@@ -31,38 +31,34 @@ export default function StepMissionBrief({ mission, onBeginBuilding }: StepMissi
           {mission.title}
         </h2>
         <p className="text-xs sm:text-sm text-zinc-400 font-sans leading-relaxed">
-          {mission.stars} {mission.difficulty} • Est. {mission.duration}
+          {mission.difficultyBadge} • Est. {mission.duration}
         </p>
       </div>
 
       {/* Main Mission Briefing Card */}
-      <div className="rounded-xl border border-zinc-850 bg-zinc-900/30 p-6 max-w-xl mx-auto space-y-5 shadow-xl">
+      <div className="rounded-xl border border-zinc-800 bg-zinc-900/30 p-6 max-w-xl mx-auto space-y-5 shadow-xl">
         
         {/* Used By Companies */}
-        <div className="flex items-center justify-between border-b border-zinc-850 pb-3">
+        <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
           <span className="font-mono text-[10px] text-zinc-500 uppercase tracking-widest">Startup Architectural Context</span>
-          <div className="flex items-center gap-1.5">
-            {mission.companies.map((c, idx) => (
-              <span key={idx} className="text-[10px] font-mono text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
-                {c}
-              </span>
-            ))}
-          </div>
+          <span className="text-[10px] font-mono text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+            {mission.whereStartupsUseIt}
+          </span>
         </div>
 
-        {/* The Problem */}
+        {/* The Description */}
         <div className="space-y-1.5">
-          <span className="text-[10px] font-mono text-amber-500 uppercase font-bold">The Problem</span>
+          <span className="text-[10px] font-mono text-amber-500 uppercase font-bold">The Mission</span>
           <p className="text-xs sm:text-sm text-zinc-200 font-sans leading-relaxed bg-zinc-950 p-3.5 rounded border border-zinc-850">
-            {mission.problem}
+            {mission.description}
           </p>
         </div>
 
         {/* You'll Learn */}
         <div className="space-y-2">
-          <span className="text-[10px] font-mono text-zinc-500 uppercase">You'll Learn</span>
+          <span className="text-[10px] font-mono text-zinc-500 uppercase">Core Skills</span>
           <div className="flex flex-wrap gap-1.5">
-            {mission.skills.map((skill, idx) => (
+            {mission.coreSkills.map((skill: string, idx: number) => (
               <span key={idx} className="text-xs font-mono bg-zinc-950 text-zinc-300 border border-zinc-850 px-2.5 py-1 rounded">
                 ✓ {skill}
               </span>
@@ -71,7 +67,7 @@ export default function StepMissionBrief({ mission, onBeginBuilding }: StepMissi
         </div>
 
         {/* Reward */}
-        <div className="space-y-2 border-t border-zinc-850 pt-3">
+        <div className="space-y-2 border-t border-zinc-800 pt-3">
           <span className="text-[10px] font-mono text-emerald-500 uppercase">Reward</span>
           <div className="grid grid-cols-2 gap-2 text-xs font-sans text-zinc-300">
             <div className="flex items-center gap-2 bg-zinc-950 p-2 rounded border border-zinc-850">
@@ -110,3 +106,4 @@ export default function StepMissionBrief({ mission, onBeginBuilding }: StepMissi
     </div>
   );
 }
+

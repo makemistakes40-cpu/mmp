@@ -1,102 +1,123 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import OnboardingHeader from "@/components/onboarding/OnboardingHeader";
-import StepWelcome from "@/components/onboarding/StepWelcome";
-import StepTimeline from "@/components/onboarding/StepTimeline";
-import StepRolesExplorer from "@/components/onboarding/StepRolesExplorer";
-import StepDirectionSelect from "@/components/onboarding/StepDirectionSelect";
-import StepMissionsZero, { ProductionMissionItem } from "@/components/onboarding/StepMissionsZero";
-import StepMissionBrief from "@/components/onboarding/StepMissionBrief";
+import StepMissionDiscovery, { HUMAN_MISSIONS, HumanMission } from "@/components/onboarding/StepMissionDiscovery";
+import StepProblemAndAnalogy from "@/components/onboarding/StepProblemAndAnalogy";
+import StepConceptAndTech from "@/components/onboarding/StepConceptAndTech";
+import StepArchitectureFlow from "@/components/onboarding/StepArchitectureFlow";
+import StepCoachAndSandboxPrep from "@/components/onboarding/StepCoachAndSandboxPrep";
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const [currentStep, setCurrentStep] = useState(1);
+  const [currentStage, setCurrentStage] = useState(1);
 
-  // Onboarding state
-  const [direction, setDirection] = useState("backend");
-  const [selectedMission, setSelectedMission] = useState<ProductionMissionItem>({
-    id: "api-rate-limiter",
-    title: "API Rate Limiter",
-    difficulty: "Foundational",
-    stars: "★",
-    duration: "4-6 Hours",
-    companies: ["Stripe", "Cloudflare", "GitHub"],
-    skills: ["Redis", "Concurrency", "Caching"],
-    tech: ["Go / Node.js", "Redis", "System Design"],
-    recruiterVerification: "Verifies sliding-window concurrency handling & sub-5ms P99 rate limiting.",
-    problem: "Millions of requests hit an API every minute. Without protection, servers crash and customers experience downtime. Your job: Build a system that decides who gets access, who waits, and who gets blocked.",
-  });
+  // State management for chosen learning mission
+  const [selectedMission, setSelectedMission] = useState<HumanMission>(HUMAN_MISSIONS[0]);
 
-  const nextStep = () => {
-    if (currentStep < 6) {
-      setCurrentStep((prev) => prev + 1);
+  // Load saved state on mount
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("makemistakes_learning_profile");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.selectedMission) setSelectedMission(parsed.selectedMission);
+      }
+    } catch (e) {
+      console.warn("Could not read stored learning profile", e);
+    }
+  }, []);
+
+  const saveState = (mission: HumanMission) => {
+    try {
+      localStorage.setItem("makemistakes_learning_profile", JSON.stringify({
+        selectedMission: mission,
+        updatedAt: new Date().toISOString(),
+      }));
+    } catch (e) {
+      console.warn("Failed to write learning state", e);
+    }
+  };
+
+  const nextStage = () => {
+    if (currentStage < 5) {
+      setCurrentStage((prev) => prev + 1);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
-  const prevStep = () => {
-    if (currentStep > 1) {
-      setCurrentStep((prev) => prev - 1);
+  const prevStage = () => {
+    if (currentStage > 1) {
+      setCurrentStage((prev) => prev - 1);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
+
+  // Keyboard navigation
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (["INPUT", "TEXTAREA"].includes((e.target as HTMLElement)?.tagName)) {
+        return;
+      }
+      if (e.key === "Backspace" || e.key === "Escape") {
+        if (currentStage > 1) {
+          prevStage();
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [currentStage]);
 
   const launchWorkspace = () => {
+    saveState(selectedMission);
     router.push("/workspace");
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-50 flex flex-col font-sans antialiased">
+    <div className="min-h-screen bg-zinc-950 text-zinc-50 flex flex-col font-sans antialiased selection:bg-amber-500/20 selection:text-zinc-50">
       {/* Header & Step Progress Bar */}
       <OnboardingHeader
-        currentStep={currentStep}
-        totalSteps={6}
-        onBack={prevStep}
+        currentStep={currentStage}
+        totalSteps={5}
+        onBack={prevStage}
       />
 
-      {/* Main Container */}
+      {/* Main Learning Stage Renderer */}
       <main className="flex-1 flex flex-col justify-center items-center p-6 sm:p-10 my-auto">
-        <div className="w-full max-w-3xl py-6">
+        <div className="w-full max-w-4xl py-4">
           
-          {currentStep === 1 && (
-            <StepWelcome onNext={nextStep} />
-          )}
-
-          {currentStep === 2 && (
-            <StepTimeline onNext={nextStep} />
-          )}
-
-          {currentStep === 3 && (
-            <StepRolesExplorer onNext={nextStep} />
-          )}
-
-          {currentStep === 4 && (
-            <StepDirectionSelect
-              selectedDirection={direction}
-              onNext={(dir) => {
-                setDirection(dir);
-                nextStep();
-              }}
-            />
-          )}
-
-          {currentStep === 5 && (
-            <StepMissionsZero
+          {/* Stage 1 & 2: Mission Discovery & Story */}
+          {currentStage === 1 && (
+            <StepMissionDiscovery
               selectedMissionId={selectedMission.id}
               onNext={(mission) => {
                 setSelectedMission(mission);
-                nextStep();
+                saveState(mission);
+                nextStage();
               }}
             />
           )}
 
-          {currentStep === 6 && (
-            <StepMissionBrief
-              mission={selectedMission}
-              onBeginBuilding={launchWorkspace}
-            />
+          {/* Stage 3 & 4: Problem Understanding & Analogies */}
+          {currentStage === 2 && (
+            <StepProblemAndAnalogy onNext={nextStage} />
+          )}
+
+          {/* Stage 5 & 6: Solution Concept & Technology Reveal */}
+          {currentStage === 3 && (
+            <StepConceptAndTech onNext={nextStage} />
+          )}
+
+          {/* Stage 7: Architecture Flow Visualizer */}
+          {currentStage === 4 && (
+            <StepArchitectureFlow onNext={nextStage} />
+          )}
+
+          {/* Stage 8 & 9: Senior AI Coach & Sandbox Preparation */}
+          {currentStage === 5 && (
+            <StepCoachAndSandboxPrep onEnterWorkspace={launchWorkspace} />
           )}
 
         </div>
@@ -104,3 +125,5 @@ export default function OnboardingPage() {
     </div>
   );
 }
+
+
