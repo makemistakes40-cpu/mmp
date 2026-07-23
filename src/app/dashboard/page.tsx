@@ -35,6 +35,7 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { getActiveSession, formatTimeAgo, MissionSession } from "@/lib/session";
+import { getOnboardingProfile } from "@/lib/onboardingStore";
 
 export default function StudentDashboardPage() {
   const router = useRouter();
@@ -53,11 +54,16 @@ export default function StudentDashboardPage() {
     else setGreeting("Good Evening");
   }, []);
 
-  // Load session from storage
+  // Load session & onboarding state from storage
   useEffect(() => {
     const active = getActiveSession();
     setSession(active);
-  }, []);
+
+    const profile = getOnboardingProfile();
+    if (!profile.onboardingCompleted || !profile.mission0Completed) {
+      router.push("/onboarding");
+    }
+  }, [router]);
 
   // Typewriter effect for AI Coach
   useEffect(() => {
@@ -78,15 +84,15 @@ export default function StudentDashboardPage() {
   };
 
   const navItems = [
-    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { id: "missions", label: "Missions", icon: Target },
-    { id: "aicoach", label: "AI Coach", icon: Bot },
-    { id: "proofofwork", label: "Proof of Work", icon: ShieldCheck },
-    { id: "achievements", label: "Achievements", icon: Award },
-    { id: "leaderboard", label: "Leaderboard", icon: BarChart3 },
-    { id: "community", label: "Community", icon: Users },
-    { id: "resources", label: "Resources", icon: BookOpen },
-    { id: "settings", label: "Settings", icon: Settings },
+    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, href: "/dashboard" },
+    { id: "missions", label: "Missions", icon: Target, href: "/missions" },
+    { id: "aicoach", label: "AI Coach", icon: Bot, href: "/dashboard" },
+    { id: "proofofwork", label: "Proof of Work", icon: ShieldCheck, href: "/dashboard" },
+    { id: "achievements", label: "Achievements", icon: Award, href: "/dashboard" },
+    { id: "leaderboard", label: "Leaderboard", icon: BarChart3, href: "/dashboard" },
+    { id: "community", label: "Community", icon: Users, href: "/dashboard" },
+    { id: "resources", label: "Resources", icon: BookOpen, href: "/dashboard" },
+    { id: "settings", label: "Settings", icon: Settings, href: "/dashboard" },
   ];
 
   const stats = [
@@ -121,12 +127,12 @@ export default function StudentDashboardPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#090909] text-zinc-100 font-sans antialiased selection:bg-amber-500 selection:text-zinc-950 flex flex-col lg:flex-row">
+    <div className="h-screen bg-[#090909] text-zinc-100 font-sans antialiased selection:bg-amber-500 selection:text-zinc-950 flex flex-col lg:flex-row overflow-hidden">
       
       {/* ========================================================================= */}
       {/* LEFT SIDEBAR NAVIGATION */}
       {/* ========================================================================= */}
-      <aside className="w-full lg:w-64 bg-[#0d0d0d] border-b lg:border-b-0 lg:border-r border-[#232323] flex flex-col justify-between shrink-0 p-5 space-y-6">
+      <aside className="w-full lg:w-64 h-auto lg:h-screen bg-[#0d0d0d] border-b lg:border-b-0 lg:border-r border-[#232323] flex flex-col justify-between shrink-0 p-5 space-y-6 overflow-y-auto lg:sticky lg:top-0 z-30">
         <div className="space-y-6">
           
           {/* Logo */}
@@ -143,10 +149,10 @@ export default function StudentDashboardPage() {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
               return (
-                <button
+                <Link
                   key={item.id}
-                  onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-mono transition-all cursor-pointer border-none text-left ${
+                  href={item.href}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-mono transition-all no-underline text-left ${
                     isActive
                       ? "bg-amber-500/10 text-amber-400 border border-amber-500/20 font-bold"
                       : "text-zinc-400 hover:text-zinc-100 hover:bg-[#161616]"
@@ -154,7 +160,7 @@ export default function StudentDashboardPage() {
                 >
                   <Icon className={`h-4 w-4 ${isActive ? "text-amber-400" : "text-zinc-500"}`} />
                   <span>{item.label}</span>
-                </button>
+                </Link>
               );
             })}
           </nav>
@@ -213,7 +219,7 @@ export default function StudentDashboardPage() {
       {/* ========================================================================= */}
       {/* MAIN BODY: CENTER + RIGHT COLUMNS */}
       {/* ========================================================================= */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-y-auto">
         
         {/* Top Header */}
         <header className="h-20 border-b border-[#232323] bg-[#0d0d0d]/80 backdrop-blur-md px-6 sm:px-8 flex items-center justify-between shrink-0 sticky top-0 z-30">

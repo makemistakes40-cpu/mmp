@@ -1,3 +1,5 @@
+import { getMissionStateDetails, getActiveAttempt } from "./attemptsStore";
+
 export interface MissionSession {
   missionId: string;
   missionTitle: string;
@@ -14,14 +16,15 @@ export interface MissionSession {
 const SESSION_KEY = "makemistakes_active_mission_session";
 
 export function saveActiveSession(session: Partial<MissionSession>) {
+  if (typeof window === "undefined") return;
   try {
     const existing = getActiveSession();
     const updated: MissionSession = {
-      missionId: session.missionId ?? existing?.missionId ?? "api-rate-limiter",
-      missionTitle: session.missionTitle ?? existing?.missionTitle ?? "API Rate Limiter",
+      missionId: session.missionId ?? existing?.missionId ?? "stop-api-crashing-traffic-spikes",
+      missionTitle: session.missionTitle ?? existing?.missionTitle ?? "Stop an API from Crashing Under Traffic Spikes",
       currentStep: session.currentStep ?? existing?.currentStep ?? 1,
       totalSteps: session.totalSteps ?? existing?.totalSteps ?? 8,
-      activeFile: session.activeFile ?? existing?.activeFile ?? "redis.ts",
+      activeFile: session.activeFile ?? existing?.activeFile ?? "limiter.ts",
       codeWritten: session.codeWritten ?? existing?.codeWritten ?? {},
       aiMessages: session.aiMessages ?? existing?.aiMessages ?? [],
       timeSpentSeconds: session.timeSpentSeconds ?? existing?.timeSpentSeconds ?? 0,
@@ -35,6 +38,7 @@ export function saveActiveSession(session: Partial<MissionSession>) {
 }
 
 export function getActiveSession(): MissionSession | null {
+  if (typeof window === "undefined") return null;
   try {
     const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
@@ -59,3 +63,29 @@ export function formatTimeAgo(isoString: string): string {
   const days = Math.floor(hours / 24);
   return `${days} day${days === 1 ? "" : "s"} ago`;
 }
+
+export function isMissionCompleted(session: MissionSession | null): boolean {
+  if (!session) return true;
+  return session.currentStep >= session.totalSteps;
+}
+
+export function canStartMission(targetMissionId: string): {
+  allowed: boolean;
+  activeMissionTitle?: string;
+  activeMissionId?: string;
+  activeAttemptNumber?: number;
+} {
+  const details = getMissionStateDetails(targetMissionId);
+
+  if (details.status === "Locked" && details.lockedByAttempt) {
+    return {
+      allowed: false,
+      activeMissionTitle: details.lockedByAttempt.missionTitle,
+      activeMissionId: details.lockedByAttempt.missionId,
+      activeAttemptNumber: details.lockedByAttempt.attemptNumber,
+    };
+  }
+
+  return { allowed: true };
+}
+

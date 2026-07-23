@@ -4,6 +4,7 @@ import React, { useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ShieldCheck, CheckCircle2, ArrowRight } from "lucide-react";
+import { getOnboardingProfile } from "@/lib/onboardingStore";
 
 export default function VerifyEmail() {
   const router = useRouter();
@@ -40,7 +41,12 @@ export default function VerifyEmail() {
       setLoading(false);
       setVerified(true);
       setTimeout(() => {
-        router.push("/onboarding");
+        const profile = getOnboardingProfile();
+        if (profile.onboardingCompleted && profile.mission0Completed) {
+          router.push("/dashboard");
+        } else {
+          router.push("/onboarding");
+        }
       }, 1500);
     }, 1200);
   };

@@ -7,6 +7,7 @@ import { User, Mail, Phone, Lock, HelpCircle, ArrowRight, CheckCircle2, Shield }
 import AuthInput from "@/components/auth/AuthInput";
 import PasswordStrength from "@/components/auth/PasswordStrength";
 import SocialButtons from "@/components/auth/SocialButtons";
+import { resetOnboardingForNewUser } from "@/lib/onboardingStore";
 
 export default function StudentSignup() {
   const router = useRouter();
@@ -62,6 +63,9 @@ export default function StudentSignup() {
 
     setErrors({});
     setLoading(true);
+
+    // Initialize fresh onboarding state for new user account
+    resetOnboardingForNewUser();
 
     setTimeout(() => {
       setLoading(false);

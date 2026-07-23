@@ -78,7 +78,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-12 border-t border-zinc-900 pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-zinc-600">
-          <p>© {new Date().getFullYear()} MakeMistakes. All specs and logs simulated.</p>
+          <p suppressHydrationWarning>© {new Date().getFullYear()} MakeMistakes. All specs and logs simulated.</p>
           <p className="flex items-center gap-1">
             <Cpu className="h-3.5 w-3.5" />
             <span>Built by Gemini 3.5 & Antigravity</span>

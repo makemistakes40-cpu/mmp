@@ -2,43 +2,39 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import OnboardingHeader from "@/components/onboarding/OnboardingHeader";
-import StepMissionDiscovery, { HUMAN_MISSIONS, HumanMission } from "@/components/onboarding/StepMissionDiscovery";
-import StepProblemAndAnalogy from "@/components/onboarding/StepProblemAndAnalogy";
-import StepConceptAndTech from "@/components/onboarding/StepConceptAndTech";
-import StepArchitectureFlow from "@/components/onboarding/StepArchitectureFlow";
-import StepCoachAndSandboxPrep from "@/components/onboarding/StepCoachAndSandboxPrep";
+import {
+  OnboardingHeader,
+  StepWelcome,
+  StepLearningPath,
+  StepDiscovery,
+  StepJourney,
+  StepMissionZero,
+} from "@/components/onboarding";
+import {
+  getOnboardingProfile,
+  saveOnboardingProfile,
+  completeOnboardingSteps,
+} from "@/lib/onboardingStore";
 
 export default function OnboardingPage() {
   const router = useRouter();
   const [currentStage, setCurrentStage] = useState(1);
+  const [selectedPath, setSelectedPath] = useState("🤖 AI Engineering");
+  const [startingLevel, setStartingLevel] = useState("Explorer");
+  const [isChecking, setIsChecking] = useState(true);
 
-  // State management for chosen learning mission
-  const [selectedMission, setSelectedMission] = useState<HumanMission>(HUMAN_MISSIONS[0]);
-
-  // Load saved state on mount
+  // Load state & handle returning user check
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("makemistakes_learning_profile");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.selectedMission) setSelectedMission(parsed.selectedMission);
-      }
-    } catch (e) {
-      console.warn("Could not read stored learning profile", e);
+    const profile = getOnboardingProfile();
+    if (profile.onboardingCompleted && profile.mission0Completed) {
+      router.push("/dashboard");
+    } else {
+      if (profile.selectedPath) setSelectedPath(profile.selectedPath);
+      if (profile.startingLevel) setStartingLevel(profile.startingLevel);
+      setCurrentStage(1);
+      setIsChecking(false);
     }
-  }, []);
-
-  const saveState = (mission: HumanMission) => {
-    try {
-      localStorage.setItem("makemistakes_learning_profile", JSON.stringify({
-        selectedMission: mission,
-        updatedAt: new Date().toISOString(),
-      }));
-    } catch (e) {
-      console.warn("Failed to write learning state", e);
-    }
-  };
+  }, [router]);
 
   const nextStage = () => {
     if (currentStage < 5) {
@@ -70,10 +66,17 @@ export default function OnboardingPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [currentStage]);
 
-  const launchWorkspace = () => {
-    saveState(selectedMission);
-    router.push("/workspace");
+  const handleCompleteMissionZero = () => {
+    router.push("/dashboard");
   };
+
+  if (isChecking) {
+    return (
+      <div className="min-h-screen bg-zinc-950 flex items-center justify-center text-zinc-400 font-sans text-xs">
+        Preparing your MakeMistakes journey...
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-50 flex flex-col font-sans antialiased selection:bg-amber-500/20 selection:text-zinc-50">
@@ -85,45 +88,54 @@ export default function OnboardingPage() {
       />
 
       {/* Main Learning Stage Renderer */}
-      <main className="flex-1 flex flex-col justify-center items-center p-6 sm:p-10 my-auto">
-        <div className="w-full max-w-4xl py-4">
-          
-          {/* Stage 1 & 2: Mission Discovery & Story */}
-          {currentStage === 1 && (
-            <StepMissionDiscovery
-              selectedMissionId={selectedMission.id}
-              onNext={(mission) => {
-                setSelectedMission(mission);
-                saveState(mission);
+      <main className="flex-1 flex flex-col justify-center items-center p-4 sm:p-8 md:p-10 my-auto">
+        <div className="w-full max-w-5xl py-4">
+          {/* Screen 1: Welcome to MakeMistakes */}
+          {currentStage === 1 && <StepWelcome onNext={nextStage} />}
+
+          {/* Screen 2: Choose Your Learning Path */}
+          {currentStage === 2 && (
+            <StepLearningPath
+              selectedPath={selectedPath}
+              onNext={(path) => {
+                setSelectedPath(path);
+                saveOnboardingProfile({ selectedPath: path });
                 nextStage();
               }}
             />
           )}
 
-          {/* Stage 3 & 4: Problem Understanding & Analogies */}
-          {currentStage === 2 && (
-            <StepProblemAndAnalogy onNext={nextStage} />
-          )}
-
-          {/* Stage 5 & 6: Solution Concept & Technology Reveal */}
+          {/* Screen 3: Discover Your Starting Point */}
           {currentStage === 3 && (
-            <StepConceptAndTech onNext={nextStage} />
+            <StepDiscovery
+              selectedLevel={startingLevel}
+              onNext={(level) => {
+                setStartingLevel(level);
+                saveOnboardingProfile({ startingLevel: level });
+                nextStage();
+              }}
+            />
           )}
 
-          {/* Stage 7: Architecture Flow Visualizer */}
+          {/* Screen 4: Your Learning Journey */}
           {currentStage === 4 && (
-            <StepArchitectureFlow onNext={nextStage} />
+            <StepJourney
+              selectedPath={selectedPath}
+              onNext={() => {
+                completeOnboardingSteps({ selectedPath, startingLevel });
+                nextStage();
+              }}
+            />
           )}
 
-          {/* Stage 8 & 9: Senior AI Coach & Sandbox Preparation */}
+          {/* Screen 5: Mission 0 */}
           {currentStage === 5 && (
-            <StepCoachAndSandboxPrep onEnterWorkspace={launchWorkspace} />
+            <StepMissionZero
+              onCompleteMission={handleCompleteMissionZero}
+            />
           )}
-
         </div>
       </main>
     </div>
   );
 }
-
-
