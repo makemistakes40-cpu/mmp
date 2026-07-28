@@ -5,39 +5,56 @@ import { useRouter } from "next/navigation";
 import {
   OnboardingHeader,
   StepWelcome,
-  StepLearningPath,
-  StepDiscovery,
-  StepJourney,
-  StepMissionZero,
+  StepWhyMakeMistakesExists,
+  StepMeetYourTeam,
+  StepFirstProductChallenge,
+  StepWhoAreYou,
+  StepExperience,
+  StepGoals,
+  StepProductInterests,
+  StepAIAssessment,
+  StepBuildingJourney,
+  StepEngineeringRoadmapMonths,
+  StepMissionOne,
+  CelebrationModal,
+  AIAssessmentScores,
 } from "@/components/onboarding";
 import {
   getOnboardingProfile,
   saveOnboardingProfile,
-  completeOnboardingSteps,
+  completeSprintOne,
 } from "@/lib/onboardingStore";
 
 export default function OnboardingPage() {
   const router = useRouter();
   const [currentStage, setCurrentStage] = useState(1);
-  const [selectedPath, setSelectedPath] = useState("🤖 AI Engineering");
-  const [startingLevel, setStartingLevel] = useState("Explorer");
   const [isChecking, setIsChecking] = useState(true);
+  const [showCelebration, setShowCelebration] = useState(false);
 
-  // Load state & handle returning user check
+  // Profile Form State
+  const [role, setRole] = useState("College Student");
+  const [experience, setExperience] = useState("I've built college projects");
+  const [goals, setGoals] = useState<string[]>(["Get My First Job", "Build Products Used By Thousands"]);
+  const [interests, setInterests] = useState<string[]>(["AI SaaS", "Developer Tools", "Productivity"]);
+  const [assessmentScores, setAssessmentScores] = useState<Partial<AIAssessmentScores>>({});
+
+  // Check existing user status
   useEffect(() => {
     const profile = getOnboardingProfile();
-    if (profile.onboardingCompleted && profile.mission0Completed) {
+    if (profile.foundingJourneyCompleted && (profile.sprint1Completed || profile.mission1Completed)) {
       router.push("/dashboard");
     } else {
-      if (profile.selectedPath) setSelectedPath(profile.selectedPath);
-      if (profile.startingLevel) setStartingLevel(profile.startingLevel);
-      setCurrentStage(1);
+      if (profile.whoAreYouRole) setRole(profile.whoAreYouRole);
+      if (profile.productExperience) setExperience(profile.productExperience);
+      if (profile.selectedGoals && profile.selectedGoals.length > 0) setGoals(profile.selectedGoals);
+      if (profile.productInterests && profile.productInterests.length > 0) setInterests(profile.productInterests);
+      if (profile.assessmentScores) setAssessmentScores(profile.assessmentScores);
       setIsChecking(false);
     }
   }, [router]);
 
   const nextStage = () => {
-    if (currentStage < 5) {
+    if (currentStage < 12) {
       setCurrentStage((prev) => prev + 1);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -50,14 +67,14 @@ export default function OnboardingPage() {
     }
   };
 
-  // Keyboard navigation
+  // Keyboard navigation for Backspace / Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (["INPUT", "TEXTAREA"].includes((e.target as HTMLElement)?.tagName)) {
         return;
       }
       if (e.key === "Backspace" || e.key === "Escape") {
-        if (currentStage > 1) {
+        if (currentStage > 1 && currentStage < 12) {
           prevStage();
         }
       }
@@ -66,14 +83,20 @@ export default function OnboardingPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [currentStage]);
 
-  const handleCompleteMissionZero = () => {
+  const handleSprintOneComplete = () => {
+    completeSprintOne(150, "Associate Product Engineer");
+    setShowCelebration(true);
+  };
+
+  const handleEnterBuildOS = () => {
+    setShowCelebration(false);
     router.push("/dashboard");
   };
 
   if (isChecking) {
     return (
       <div className="min-h-screen bg-zinc-950 flex items-center justify-center text-zinc-400 font-sans text-xs">
-        Preparing your MakeMistakes journey...
+        Preparing your MakeMistakes Founding Journey experience...
       </div>
     );
   }
@@ -83,59 +106,105 @@ export default function OnboardingPage() {
       {/* Header & Step Progress Bar */}
       <OnboardingHeader
         currentStep={currentStage}
-        totalSteps={5}
+        totalSteps={12}
         onBack={prevStage}
       />
 
-      {/* Main Learning Stage Renderer */}
+      {/* Main Content Area */}
       <main className="flex-1 flex flex-col justify-center items-center p-4 sm:p-8 md:p-10 my-auto">
         <div className="w-full max-w-5xl py-4">
-          {/* Screen 1: Welcome to MakeMistakes */}
+          {/* Step 1: Welcome */}
           {currentStage === 1 && <StepWelcome onNext={nextStage} />}
 
-          {/* Screen 2: Choose Your Learning Path */}
-          {currentStage === 2 && (
-            <StepLearningPath
-              selectedPath={selectedPath}
-              onNext={(path) => {
-                setSelectedPath(path);
-                saveOnboardingProfile({ selectedPath: path });
-                nextStage();
-              }}
-            />
-          )}
+          {/* Step 2: Why MakeMistakes Exists */}
+          {currentStage === 2 && <StepWhyMakeMistakesExists onNext={nextStage} />}
 
-          {/* Screen 3: Discover Your Starting Point */}
-          {currentStage === 3 && (
-            <StepDiscovery
-              selectedLevel={startingLevel}
-              onNext={(level) => {
-                setStartingLevel(level);
-                saveOnboardingProfile({ startingLevel: level });
-                nextStage();
-              }}
-            />
-          )}
+          {/* Step 3: Meet Your Team */}
+          {currentStage === 3 && <StepMeetYourTeam onNext={nextStage} />}
 
-          {/* Screen 4: Your Learning Journey */}
-          {currentStage === 4 && (
-            <StepJourney
-              selectedPath={selectedPath}
-              onNext={() => {
-                completeOnboardingSteps({ selectedPath, startingLevel });
-                nextStage();
-              }}
-            />
-          )}
+          {/* Step 4: Product Thinking Challenge */}
+          {currentStage === 4 && <StepFirstProductChallenge onNext={nextStage} />}
 
-          {/* Screen 5: Mission 0 */}
+          {/* Step 5: Who Are You? */}
           {currentStage === 5 && (
-            <StepMissionZero
-              onCompleteMission={handleCompleteMissionZero}
+            <StepWhoAreYou
+              selectedRole={role}
+              onNext={(selectedRole) => {
+                setRole(selectedRole);
+                saveOnboardingProfile({ whoAreYouRole: selectedRole });
+                nextStage();
+              }}
             />
+          )}
+
+          {/* Step 6: Experience */}
+          {currentStage === 6 && (
+            <StepExperience
+              selectedExperience={experience}
+              onNext={(selectedExp) => {
+                setExperience(selectedExp);
+                saveOnboardingProfile({ productExperience: selectedExp, experienceLevel: selectedExp });
+                nextStage();
+              }}
+            />
+          )}
+
+          {/* Step 7: Your Mission */}
+          {currentStage === 7 && (
+            <StepGoals
+              selectedGoals={goals}
+              onNext={(selectedG) => {
+                setGoals(selectedG);
+                saveOnboardingProfile({ selectedGoals: selectedG });
+                nextStage();
+              }}
+            />
+          )}
+
+          {/* Step 8: Product Interests */}
+          {currentStage === 8 && (
+            <StepProductInterests
+              selectedInterests={interests}
+              onNext={(selectedI) => {
+                setInterests(selectedI);
+                saveOnboardingProfile({ productInterests: selectedI, assignedProductTrack: selectedI[0] });
+                nextStage();
+              }}
+            />
+          )}
+
+          {/* Step 9: Engineering Assessment */}
+          {currentStage === 9 && (
+            <StepAIAssessment
+              onNext={(scores) => {
+                setAssessmentScores(scores);
+                saveOnboardingProfile({ assessmentScores: scores });
+                nextStage();
+              }}
+            />
+          )}
+
+          {/* Step 10: Building Your Journey */}
+          {currentStage === 10 && <StepBuildingJourney onNext={nextStage} />}
+
+          {/* Step 11: Engineering Roadmap */}
+          {currentStage === 11 && <StepEngineeringRoadmapMonths onNext={nextStage} />}
+
+          {/* Step 12: Mission One / Sprint 1 Task 1 */}
+          {currentStage === 12 && (
+            <StepMissionOne onCompleteMission={handleSprintOneComplete} />
           )}
         </div>
       </main>
+
+      {/* Sprint 1 Completion & Nova Reveal Celebration Modal */}
+      <CelebrationModal
+        isOpen={showCelebration}
+        onContinue={handleEnterBuildOS}
+        promotionRank="Associate Product Engineer"
+        reputationEarned={150}
+        streakCount={1}
+      />
     </div>
   );
 }

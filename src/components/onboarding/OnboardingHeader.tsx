@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Sparkles } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { motion } from "framer-motion";
 
 interface OnboardingHeaderProps {
@@ -13,25 +13,32 @@ interface OnboardingHeaderProps {
 
 export default function OnboardingHeader({
   currentStep,
-  totalSteps = 5,
+  totalSteps = 12,
   onBack,
 }: OnboardingHeaderProps) {
   const steps = [
     { num: 1, label: "Welcome" },
-    { num: 2, label: "Learning Path" },
-    { num: 3, label: "Discovery" },
-    { num: 4, label: "Journey" },
-    { num: 5, label: "Mission 0" },
+    { num: 2, label: "Vision" },
+    { num: 3, label: "Ecosystem" },
+    { num: 4, label: "Challenge" },
+    { num: 5, label: "Role" },
+    { num: 6, label: "Experience" },
+    { num: 7, label: "Mission" },
+    { num: 8, label: "Domains" },
+    { num: 9, label: "Assessment" },
+    { num: 10, label: "Preparing" },
+    { num: 11, label: "Roadmap" },
+    { num: 12, label: "Sprint 1" },
   ];
 
   const progressPercent = Math.round((currentStep / totalSteps) * 100);
 
   return (
-    <header className="w-full border-b border-zinc-900/60 bg-zinc-950/80 backdrop-blur-xl sticky top-0 z-40 transition-colors">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
+    <header className="w-full border-b border-zinc-900/80 bg-zinc-950/80 backdrop-blur-xl sticky top-0 z-40 transition-colors">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
         {/* Left: Brand Logo & Back Button */}
         <div className="flex items-center gap-4 min-w-[140px]">
-          {currentStep > 1 && onBack ? (
+          {currentStep > 1 && currentStep < 12 && onBack ? (
             <button
               onClick={onBack}
               className="group flex items-center gap-2 text-xs font-mono text-zinc-400 hover:text-zinc-100 transition-colors bg-transparent border-none cursor-pointer p-0"
@@ -52,29 +59,29 @@ export default function OnboardingHeader({
         </div>
 
         {/* Center: Breadcrumb Step Progress Indicator */}
-        <div className="hidden md:flex items-center gap-2 bg-zinc-900/40 border border-zinc-800/50 rounded-full px-4 py-1.5 backdrop-blur-sm">
+        <div className="hidden lg:flex items-center gap-1.5 bg-zinc-900/50 border border-zinc-800/60 rounded-full px-3.5 py-1.5 backdrop-blur-sm">
           {steps.map((s, idx) => {
             const isCurrent = currentStep === s.num;
             const isCompleted = currentStep > s.num;
 
             return (
               <React.Fragment key={s.num}>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   <div
-                    className={`h-5 w-5 rounded-full flex items-center justify-center font-mono text-[10px] font-bold transition-all ${
+                    className={`h-4.5 w-4.5 rounded-full flex items-center justify-center font-mono text-[9px] font-bold transition-all ${
                       isCurrent
                         ? "bg-amber-500 text-zinc-950 ring-2 ring-amber-500/30 shadow-md shadow-amber-500/20"
                         : isCompleted
                         ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
-                        : "bg-zinc-900/80 text-zinc-600 border border-zinc-800"
+                        : "bg-zinc-900 text-zinc-600 border border-zinc-800"
                     }`}
                   >
-                    {isCompleted ? <Check className="h-3 w-3 stroke-[3]" /> : s.num}
+                    {isCompleted ? <Check className="h-2.5 w-2.5 stroke-[3]" /> : s.num}
                   </div>
                   <span
-                    className={`font-mono text-xs transition-colors ${
+                    className={`font-mono text-[11px] transition-colors ${
                       isCurrent
-                        ? "text-amber-400 font-medium"
+                        ? "text-amber-400 font-bold"
                         : isCompleted
                         ? "text-zinc-300"
                         : "text-zinc-600"
@@ -85,18 +92,18 @@ export default function OnboardingHeader({
                 </div>
 
                 {idx < steps.length - 1 && (
-                  <div className="w-3 h-px bg-zinc-800/80 mx-0.5" />
+                  <div className="w-2 h-px bg-zinc-800/80" />
                 )}
               </React.Fragment>
             );
           })}
         </div>
 
-        {/* Right: Mobile Step Count & Desktop Step Indicator */}
+        {/* Right: The Founding Journey Indicator */}
         <div className="flex items-center gap-2 min-w-[140px] justify-end">
-          <span className="font-mono text-xs text-zinc-400 bg-zinc-900/60 border border-zinc-800/60 px-3 py-1 rounded-full flex items-center gap-1.5">
+          <span className="font-mono text-xs text-zinc-400 bg-zinc-900/80 border border-zinc-800/80 px-3 py-1 rounded-full flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
-            <span>Step {currentStep} of {totalSteps}</span>
+            <span>The Founding Journey</span>
           </span>
         </div>
       </div>

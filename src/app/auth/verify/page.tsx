@@ -42,7 +42,7 @@ export default function VerifyEmail() {
       setVerified(true);
       setTimeout(() => {
         const profile = getOnboardingProfile();
-        if (profile.onboardingCompleted && profile.mission0Completed) {
+        if (profile.onboardingCompleted && (profile.mission1Completed || profile.mission0Completed)) {
           router.push("/dashboard");
         } else {
           router.push("/onboarding");
